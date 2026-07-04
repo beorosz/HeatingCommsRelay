@@ -33,6 +33,6 @@ Single PlatformIO project, two firmware images sharing common code, selected via
 
 **Changing protocol/timing constants:** all of them live in `protocol.h` and are shared by both environments — there's no per-node config. `WATCHDOG_TIMEOUT_MS` must stay meaningfully larger than `HEARTBEAT_INTERVAL_MS` (currently ~3.6x) or the RX node will false-trigger the fail-safe on normal heartbeat jitter.
 
-**Board pin map caveat:** the LoRa/OLED pin constants in `protocol.h` are for the `ttgo-lora32-v1` board revision. TTGO LoRa32 T3 has multiple hardware revisions (v1.6, v1.6.1, v2.0, v2.1.6) with different pin assignments — confirm against the actual board silkscreen before trusting these on new hardware, per the note in PLAN.md.
+**Board pin map caveat:** the LoRa/OLED pin constants in `protocol.h` are for the `ttgo-lora32-v21` board revision (LilyGo/TTGO LoRa32 T3 v1.6.1, confirmed hardware). TTGO LoRa32 T3 has multiple hardware revisions (v1.6, v1.6.1, v2.0, v2.1.6) with different pin assignments, notably the LoRa `RST` pin — confirm against the actual board silkscreen before trusting these on new hardware, per the note in PLAN.md.
 
 **Safety note:** the RX node's relay output ultimately switches mains voltage at the boiler (BAXI manual Section 8.8 — terminal 1/2 carries 230V, not a low-voltage signal). Firmware changes to the RX relay logic are safety-relevant, not just functional — see PLAN.md's hardware design and safety-check sections before altering `rx_main.cpp`'s relay or watchdog behavior.

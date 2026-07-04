@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat \"C:/Users/Beu/.platformio/platforms/espressif32/boards/ttgo-lora32-v21.json\")",
+      "Read(//c/Users/Beu/.platformio/platforms/espressif32/boards/**)"
+    ]
+  }
+}

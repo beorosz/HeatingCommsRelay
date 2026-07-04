@@ -36,7 +36,7 @@ Confirmed parameters:
 2. With the boiler selector switch in the CH/DHW position and supply restored, verify with a multimeter that terminal 1 is live (230V) and terminal 2 is dead until the link/control closes — confirming the wiring matches Section 8.8 before connecting the relay.
 3. Given this is mains-voltage work on a gas boiler's control circuit (not a SELV smart-thermostat tap), it's worth having a qualified heating engineer/electrician check or carry out the boiler-side relay wiring, consistent with the manual's repeated requirement that this work be done by "a Competent Person" (Section 7.1/1.2) and the ETCI/I.S. 813 electrical references throughout.
 
-**Note on board pin maps:** TTGO LoRa32 T3 has multiple hardware revisions (v1.6, v1.6.1, v2.0, v2.1.6) with different LoRa/OLED pin assignments. Confirm the exact revision from the board silkscreen/seller listing before finalizing pin constants — this affects the `platformio.ini` `board =` value and the LoRa SPI/IRQ pin definitions in code.
+**Note on board pin maps:** confirmed hardware is LilyGo/TTGO LoRa32 T3 **v1.6.1**, which corresponds to PlatformIO board id `ttgo-lora32-v21` ("TTGO LoRa32-OLED v2.1.6" — LilyGo's silkscreen/marketplace revision numbers and PlatformIO's board ids don't line up 1:1, but the v21 variant's pin map is the match). Notably its LoRa `RST` line is GPIO23, not GPIO14 as on the older TTGO LoRa32 V1 board — mixing that up leaves the SX1276 unreset at boot and `radio.begin()` failing, which surfaces as the RX node stuck in "Link: FAULT". If a different physical board shows up in this project, recheck against `%USERPROFILE%\.platformio\packages\framework-arduinoespressif32\variants\*\pins_arduino.h` rather than trusting silkscreen labels alone.
 
 ## Software Design (PlatformIO)
 
@@ -59,14 +59,14 @@ HeatingCommsRelay/
   ```ini
   [env:tx_honeywell]
   platform = espressif32
-  board = ttgo-lora32-v1     ; confirm exact revision against hardware
+  board = ttgo-lora32-v21    ; LilyGo/TTGO LoRa32 T3 v1.6.1
   framework = arduino
   build_src_filter = +<tx_main.cpp>
   lib_deps = jgromes/RadioLib
 
   [env:rx_boiler]
   platform = espressif32
-  board = ttgo-lora32-v1
+  board = ttgo-lora32-v21
   framework = arduino
   build_src_filter = +<rx_main.cpp>
   lib_deps = jgromes/RadioLib

@@ -3,21 +3,20 @@
 #include <stdint.h>
 
 // ---- LoRa radio (SX1276) pin mapping --------------------------------------
-// Defaults below match the "TTGO LoRa32 V1 / OLED" board revision
-// (PlatformIO board id: ttgo-lora32-v1). CONFIRM against the actual board
-// silkscreen/seller listing before relying on this - the V2 / V2.1.6
-// revisions use different pins. See PLAN.md.
+// Confirmed hardware: LilyGo/TTGO LoRa32 T3 v1.6.1, which matches
+// PlatformIO's "ttgo-lora32-v21" board (variant ttgo-lora32-v21new,
+// "TTGO LoRa32-OLED v2.1.6"). Its LORA_RST differs from the older V1
+// revision (GPIO23 here vs GPIO14 on V1) - see PLAN.md.
 #define LORA_PIN_SCK 5
 #define LORA_PIN_MISO 19
 #define LORA_PIN_MOSI 27
 #define LORA_PIN_CS 18
-#define LORA_PIN_RST 14
+#define LORA_PIN_RST 23
 #define LORA_PIN_DIO0 26
 
 // ---- Onboard OLED (SSD1306 128x64 over I2C) -------------------------------
-#define OLED_PIN_SDA 4
-#define OLED_PIN_SCL 15
-#define OLED_PIN_RST 16
+#define OLED_PIN_SDA 21
+#define OLED_PIN_SCL 22
 
 // ---- Application-specific GPIOs -------------------------------------------
 // TX node (Honeywell side): isolated dry-contact input mirroring the

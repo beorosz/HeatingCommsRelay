@@ -15,7 +15,8 @@
 
 namespace {
 
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, OLED_PIN_RST);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, OLED_PIN_SCL, OLED_PIN_SDA);
+
 LoRaLink loraLink;
 
 bool radioOk = false;
@@ -45,7 +46,7 @@ bool readDebouncedContact() {
 
 void drawStatus(bool callForHeat) {
   display.clearBuffer();
-  display.setFont(u8g2_font_6x10_tf);
+  display.setFont(u8g2_font_5x8_tf);
   display.drawStr(0, 10, "TX - Honeywell side");
   display.drawStr(0, 24, radioOk ? "LoRa: OK" : "LoRa: INIT FAILED");
   display.drawStr(0, 38, callForHeat ? "Contact: CALL FOR HEAT" : "Contact: idle");
@@ -62,8 +63,7 @@ void setup() {
   Serial.begin(115200);
 
   pinMode(APP_PIN_CONTACT_INPUT, INPUT_PULLUP);
-
-  Wire.begin(OLED_PIN_SDA, OLED_PIN_SCL);
+  
   display.begin();
 
   radioOk = loraLink.begin();
