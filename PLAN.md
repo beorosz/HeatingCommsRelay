@@ -73,12 +73,17 @@ HeatingCommsRelay/
   ```
 
 **Protocol (kept deliberately simple — no ACK/retry handshake needed since both ends are mains-powered and can just heartbeat):**
-- Packet: `{ uint8_t magic; uint8_t seq; uint8_t state; uint32_t uptimeMs; }`.
-  - `magic` is a fixed network ID byte so the RX node ignores any stray/foreign LoRa traffic on the same band.
+- Packet: `{ uint8_t magic; uint32_t sessionId; uint32_t counter; uint8_t state; uint32_t uptimeMs; uint8_t mac[8]; }` — see "Security design" below for `sessionId`/`counter`/`mac`.
+  - `magic` is a fixed network ID byte so the RX node cheaply ignores any stray/foreign LoRa traffic on the same band before bothering to check the MAC.
   - `state` = 0/1 for call-for-heat off/on.
 - TX node sends this packet **every 5s as a heartbeat**, and **immediately on any state change** (in addition to the next scheduled heartbeat).
-- RX node applies the relay state on **every valid packet received** (heartbeat or change) and records `lastSeen = millis()`.
+- RX node applies the relay state on **every valid packet received** (heartbeat or change) and records `lastSeen = millis()`. "Valid" now also means it passed authentication — see below.
 - RX node watchdog: if `millis() - lastSeen > 15–20s` (≈3–4 missed heartbeats), force relay **OFF** and flag a fault state, regardless of last received state.
+
+**Security design:** plain LoRa has no authentication — anyone within RF range with an SDR could forge a `state=1` packet (or replay a captured one) to switch the boiler on without going through the Honeywell thermostat at all. Since the payload itself isn't sensitive (a boolean plus an uptime counter), the goal here is *authenticity and freshness*, not confidentiality, so packets stay in the clear and get a MAC rather than full authenticated encryption:
+- A 128-bit pre-shared key (`LORA_PSK`, in the gitignored `include/secrets.h`, generated with `openssl rand -hex 16` and flashed identically to both nodes — see `include/secrets.example.h` for the template) keys an HMAC-SHA256 computed over every field of the packet except the MAC itself, truncated to the first 8 bytes (64 bits — already far beyond what's forgeable off a captured packet or two). RX drops any packet whose MAC doesn't match, silently, the same way it already drops foreign-magic or CRC-failed packets.
+- Replay protection: TX picks a random 32-bit `sessionId` once per boot and a `counter` that increments on every packet sent within that boot. RX remembers the last `(sessionId, counter)` it accepted; a new `sessionId` (i.e. the TX node rebooted) is always accepted, but within the same session `counter` must strictly increase, so replaying a captured packet is rejected. (This deliberately doesn't try to protect the very first packet of a brand-new RX boot against a session it's never seen — that's an inherent bootstrap gap in any nonce scheme without persisted state across power cycles, and isn't worth flash-wearing NVS writes on every heartbeat for a home heating link.)
+- Key compromise/rotation: if `include/secrets.h` is ever committed or otherwise leaked, treat the key as burned — regenerate with `openssl rand -hex 16` and reflash **both** nodes with the new key (mismatched keys just look like a permanently forged/dropped link, not a crash).
 
 **Status/diagnostics:** both T3 boards have an onboard OLED — use it to show current relay/contact state, last RX time, RSSI/SNR, and link-health (OK/FAULT). This gives a no-laptop way to verify the system is working once installed in the loft/airing cupboard, and is low effort since the display is already on the board.
 

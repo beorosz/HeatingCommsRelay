@@ -82,14 +82,11 @@ void loop() {
   bool heartbeatDue = (now - lastSendAt >= HEARTBEAT_INTERVAL_MS);
 
   if (sentCount == 0 || stateChanged || heartbeatDue) {
-    HeatCallPacket packet;
-    packet.magic = PACKET_MAGIC;
-    packet.seq = seqCounter++;
-    packet.state = callForHeat ? 1 : 0;
-    packet.uptimeMs = now;
+    uint8_t state = callForHeat ? 1 : 0;
+    seqCounter++;
 
-    bool ok = loraLink.send(packet);
-    Serial.printf("[TX] state=%d seq=%u sent=%s\n", packet.state, packet.seq, ok ? "ok" : "FAILED");
+    bool ok = loraLink.send(state, now);
+    Serial.printf("[TX] state=%d seq=%u sent=%s\n", state, seqCounter, ok ? "ok" : "FAILED");
 
     lastSentState = callForHeat;
     lastSendAt = now;

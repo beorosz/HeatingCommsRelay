@@ -44,13 +44,22 @@
 #define CONTACT_DEBOUNCE_MS 75UL
 
 // ---- Wire packet format ------------------------------------------------------
+// See PLAN.md "Security design": every packet is authenticated (not
+// encrypted - the payload isn't sensitive) with a truncated HMAC-SHA256
+// keyed by the pre-shared LORA_PSK (include/secrets.h), so a third party
+// on the same 433MHz band can't forge a call-for-heat packet without the
+// key. sessionId (random per TX boot) + counter (monotonic within that
+// session) reject replays of a captured packet.
 #define PACKET_MAGIC 0x5A
+#define PACKET_MAC_LEN 8 // truncated HMAC-SHA256 tag; 64 bits is already >> forgeable
 
 #pragma pack(push, 1)
 struct HeatCallPacket {
-  uint8_t magic;    // PACKET_MAGIC - reject foreign LoRa traffic on the band
-  uint8_t seq;      // incrementing counter, wraps - informational only
-  uint8_t state;    // 0 = no call for heat, 1 = call for heat
-  uint32_t uptimeMs; // TX node's millis() at send time - informational only
+  uint8_t magic;      // PACKET_MAGIC - cheap first filter for foreign LoRa traffic
+  uint32_t sessionId; // random, chosen once per TX boot - see PLAN.md
+  uint32_t counter;   // monotonic within a session - anti-replay + informational
+  uint8_t state;      // 0 = no call for heat, 1 = call for heat
+  uint32_t uptimeMs;  // TX node's millis() at send time - informational only
+  uint8_t mac[PACKET_MAC_LEN]; // HMAC-SHA256(LORA_PSK, everything above), truncated
 };
 #pragma pack(pop)

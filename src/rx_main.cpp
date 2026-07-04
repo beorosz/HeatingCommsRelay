@@ -71,17 +71,18 @@ void setup() {
 }
 
 void loop() {
-  HeatCallPacket packet;
+  HeatCallMessage msg;
   float rssi = 0;
   float snr = 0;
 
-  if (loraLink.poll(packet, rssi, snr)) {
+  if (loraLink.poll(msg, rssi, snr)) {
     lastSeenAt = millis();
     lastRssi = rssi;
     lastSnr = snr;
     receivedCount++;
-    setRelay(packet.state != 0);
-    Serial.printf("[RX] state=%d seq=%u rssi=%.1f snr=%.1f\n", packet.state, packet.seq, rssi, snr);
+    setRelay(msg.state != 0);
+    Serial.printf("[RX] state=%d counter=%lu rssi=%.1f snr=%.1f\n", msg.state,
+                  static_cast<unsigned long>(msg.counter), rssi, snr);
   }
 
   bool linkOk = lastSeenAt != 0 && (millis() - lastSeenAt < WATCHDOG_TIMEOUT_MS);
