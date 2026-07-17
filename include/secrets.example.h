@@ -13,3 +13,15 @@
 #define LORA_PSK { \
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, \
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }
+
+// WiFi credentials for the RX (boiler-side) node only - used solely to
+// reach the internet for Pushover link-status notifications
+// (lib/PushoverNotifier). Not needed on the TX node.
+#define WIFI_SSID "your-wifi-ssid"
+#define WIFI_PASSWORD "your-wifi-password"
+
+// Pushover app/user tokens (from https://pushover.net/apps/build and your
+// pushover.net dashboard) for the RX node's LoRa link established/lost
+// notifications.
+#define PUSHOVER_APP_TOKEN "your-pushover-app-token"
+#define PUSHOVER_USER_KEY "your-pushover-user-key"

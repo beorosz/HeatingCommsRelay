@@ -2,7 +2,28 @@
   "permissions": {
     "allow": [
       "Bash(cat \"C:/Users/Beu/.platformio/platforms/espressif32/boards/ttgo-lora32-v21.json\")",
-      "Read(//c/Users/Beu/.platformio/platforms/espressif32/boards/**)"
+      "Read(//c/Users/Beu/.platformio/platforms/espressif32/boards/**)",
+      "Bash(git -C /c/repos/HeatingCommsRelay status)",
+      "Bash(git status *)",
+      "Bash(git check-ignore *)",
+      "Bash(git -C /c/repos/HeatingCommsRelay log --oneline --all)",
+      "Bash(git -C /c/repos/HeatingCommsRelay show 495fb56 --stat)",
+      "Bash(git -C /c/repos/HeatingCommsRelay show 495fb56:include/secrets.h)",
+      "Bash(git -C /c/repos/HeatingCommsRelay remote -v)",
+      "Bash(git -C /c/repos/HeatingCommsRelay branch -vv)",
+      "Bash(git -C /c/repos/HeatingCommsRelay log origin/main..HEAD --oneline)",
+      "Bash(gh repo *)",
+      "Bash(git -C /c/repos/HeatingCommsRelay diff -- .claude/settings.json)",
+      "Bash(git -C /c/repos/HeatingCommsRelay log --oneline -5)",
+      "Bash(git add *)",
+      "Bash(awk '/# DigiCert Global Root CA$/{f=1} f{print} f&&/END CERTIFICATE/{exit}' /usr/ssl/certs/ca-bundle.crt)",
+      "Read(//usr/ssl/certs/**)",
+      "Read(//tmp/**)",
+      "Bash(openssl x509 *)",
+      "Bash(rm -f /tmp/digicert_root.pem digicert_root.pem digicert_root_only.pem cert*.pem 2>/dev/null; echo done)"
+    ],
+    "additionalDirectories": [
+      "\\tmp"
     ]
   }
 }

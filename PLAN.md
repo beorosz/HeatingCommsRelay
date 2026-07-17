@@ -49,6 +49,7 @@ HeatingCommsRelay/
     protocol.h             # shared packet struct + pin/timing constants
   lib/
     LoRaLink/              # thin wrapper around RadioLib send/receive
+    PushoverNotifier/      # RX-only: WiFi + Pushover link-status notifications
   src/
     tx_main.cpp             # TX node firmware
     rx_main.cpp             # RX node firmware
@@ -87,10 +88,16 @@ HeatingCommsRelay/
 
 **Status/diagnostics:** both T3 boards have an onboard OLED — use it to show current relay/contact state, last RX time, RSSI/SNR, and link-health (OK/FAULT). This gives a no-laptop way to verify the system is working once installed in the loft/airing cupboard, and is low effort since the display is already on the board.
 
+**Remote notifications (RX node only):** the RX node also joins WiFi and sends a Pushover push notification whenever its LoRa link status (the same `linkOk`/watchdog check driving the OLED and relay fail-safe) transitions — "LoRa link established" or "LoRa link LOST - heat call forced OFF" — so a dropped link is visible without walking over to read the OLED. This is diagnostics only, layered on top of the existing fail-safe, not a replacement for it:
+- The relay watchdog's OFF decision always runs and completes *before* a notification is attempted (`rx_main.cpp` `loop()`) — sending a push notification can block for a few seconds on a slow/absent network, and that must never delay the safety-relevant relay action.
+- `PushoverNotifier` is best-effort: if WiFi isn't connected it just logs and skips (no queue/retry — a missed transition notification is superseded by the next one anyway), and it retries the WiFi connection periodically (`WIFI_RETRY_INTERVAL_MS`, `protocol.h`) without blocking the main loop.
+- WiFi SSID/password and the Pushover app/user tokens are secrets, added alongside `LORA_PSK` in the gitignored `include/secrets.h` (template in `include/secrets.example.h`). TX doesn't need or use them.
+- **TLS:** the POST body carries the Pushover tokens, so the connection must actually verify it's talking to Pushover, not just encrypt — `WiFiClientSecure::setInsecure()` would accept any server (e.g. a MITM on a rogue AP) and leak the tokens to it. `PushoverNotifier` instead pins `api.pushover.net`'s current root CA (`lib/PushoverNotifier/pushover_root_ca.h`, DigiCert Global Root CA, self-signed, valid to 2031-11-10) via `setCACert()`. A full auto-updating CA bundle (`WiFiClientSecure::setCACertBundle()`) was considered and rejected for now: arduino-esp32 doesn't ship a pre-built bundle under PlatformIO the way the Arduino IDE does, so using it would mean adding a new build-time dependency (fetching a root CA list, running ESP-IDF's `gen_crt_bundle.py`, embedding the result via `board_build.embed_files`) — more moving parts than this project's scope justifies. Trade-off: if Pushover ever switches CA provider, verification fails closed (notifications silently stop, logged over serial) until the pinned cert in `pushover_root_ca.h` is updated and the RX node is reflashed. This doesn't affect the relay fail-safe either way.
+
 ## Verification Plan
 
 1. Flash both nodes, bench test side by side with serial monitor: jumper the TX GPIO to simulate the Honeywell contact closing/opening, confirm RX relay follows within ~1s and OLEDs show matching state.
 2. Move the nodes apart to their real installation distance/walls, confirm link still working (check RSSI/SNR on OLED, not just "did it connect once").
-3. Fail-safe test: power off the TX node (or block the RF path), confirm the RX relay drops to OFF and fault is shown within the configured timeout (~15–20s), and recovers automatically when TX comes back.
+3. Fail-safe test: power off the TX node (or block the RF path), confirm the RX relay drops to OFF and fault is shown within the configured timeout (~15–20s), and recovers automatically when TX comes back. Also confirm the RX OLED's `Link:`/`WiFi:` line and a Pushover push both report the link loss, and that a second push arrives ("LoRa link established") when TX comes back — and that the relay's OFF transition in step 3 isn't perceptibly delayed by the notification send.
 4. Before connecting to the boiler: with supply isolated, remove the factory link between terminals 1 & 2 and wire in the RX relay module as described above. Restore supply, verify terminal 1 is live and terminal 2 is dead with the relay open, then manually energize the RX relay (e.g. force the GPIO high over serial) and confirm terminal 2 goes live and the boiler responds with a normal heat call — do this manual test before relying on the full wireless chain.
 5. Final end-to-end test: trigger the Honeywell relay box via the actual wireless room thermostat, confirm the boiler fires up, and confirm it shuts off correctly when the thermostat satisfies.

@@ -8,15 +8,18 @@
 // heat unattended.
 #include <Arduino.h>
 #include <U8g2lib.h>
+#include <WiFi.h>
 #include <Wire.h>
 
 #include "LoRaLink.h"
 #include "protocol.h"
+#include "PushoverNotifier.h"
 
 namespace {
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R0, OLED_PIN_SCL, OLED_PIN_SDA);
 LoRaLink loraLink;
+PushoverNotifier pushover;
 
 bool radioOk = false;
 bool relayEnergized = false;
@@ -25,6 +28,9 @@ uint32_t receivedCount = 0;
 float lastRssi = 0;
 float lastSnr = 0;
 unsigned long lastDisplayUpdateAt = 0;
+// Matches the initial (lastSeenAt == 0) linkOk value, so booting up never
+// itself fires a spurious "link lost" notification - see loop().
+bool lastLinkOk = false;
 
 void setRelay(bool energize) {
   if (energize == relayEnergized) {
@@ -41,7 +47,11 @@ void drawStatus(bool linkOk) {
   display.drawStr(0, 10, "RX - Boiler side");
   display.drawStr(0, 24, radioOk ? "LoRa: OK" : "LoRa: INIT FAILED");
   display.drawStr(0, 38, relayEnergized ? "Relay: ON (heat call)" : "Relay: OFF");
-  display.drawStr(0, 52, linkOk ? "Link: OK" : "Link: FAULT (timeout)");
+
+  char linkLine[32];
+  snprintf(linkLine, sizeof(linkLine), "Link:%s WiFi:%s", linkOk ? "OK" : "FAULT",
+           WiFi.status() == WL_CONNECTED ? "OK" : "--");
+  display.drawStr(0, 52, linkLine);
 
   char line[32];
   snprintf(line, sizeof(line), "RSSI:%.0f SNR:%.0f n:%lu", lastRssi, lastSnr,
@@ -60,6 +70,8 @@ void setup() {
 
   display.begin();
 
+  pushover.begin();
+
   radioOk = loraLink.begin();
   if (!radioOk) {
     Serial.println("[RX] LoRa radio init FAILED - check wiring/board revision in protocol.h");
@@ -71,6 +83,8 @@ void setup() {
 }
 
 void loop() {
+  pushover.poll();
+
   HeatCallMessage msg;
   float rssi = 0;
   float snr = 0;
@@ -88,6 +102,18 @@ void loop() {
   bool linkOk = lastSeenAt != 0 && (millis() - lastSeenAt < WATCHDOG_TIMEOUT_MS);
   if (!linkOk) {
     setRelay(false);
+  }
+
+  // Notify after the safety-relevant relay decision above - notify() can
+  // block for a few seconds on a slow/absent network and must never delay
+  // that decision.
+  if (linkOk != lastLinkOk) {
+    lastLinkOk = linkOk;
+    if (linkOk) {
+      pushover.notify("Heating relay", "LoRa link established");
+    } else {
+      pushover.notify("Heating relay", "LoRa link LOST - heat call forced OFF");
+    }
   }
 
   unsigned long now = millis();

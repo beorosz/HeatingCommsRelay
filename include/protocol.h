@@ -43,6 +43,14 @@
 #define WATCHDOG_TIMEOUT_MS 18000UL // ~3.6x heartbeat interval
 #define CONTACT_DEBOUNCE_MS 75UL
 
+// ---- RX node: WiFi/Pushover link-status notifications ----------------------
+// Best-effort diagnostics only, see PushoverNotifier.h - must never gate the
+// relay watchdog's fail-safe behavior. WIFI_SSID/PASSWORD and the Pushover
+// app/user tokens are secrets, see include/secrets.h.
+#define WIFI_RETRY_INTERVAL_MS 30000UL
+#define PUSHOVER_HTTP_TIMEOUT_MS 5000UL
+#define PUSHOVER_API_URL "https://api.pushover.net/1/messages.json"
+
 // ---- Wire packet format ------------------------------------------------------
 // See PLAN.md "Security design": every packet is authenticated (not
 // encrypted - the payload isn't sensitive) with a truncated HMAC-SHA256
